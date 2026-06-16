@@ -1,0 +1,9 @@
+{
+  "_comment": "native.json — the canopy-native autolink manifest (the Canopy analogue of expo-module.config.json / react-native.config.js). The COMPILER never reads this; only `canopy-native` does. Declaring a module here + shipping its native/android impl is all it takes for a NEW capability to autolink with no host edits.",
+  "modules": [
+    { "name": "Ping", "kind": "jni" }
+  ],
+  "androidSource": "native/android",
+  "viewTags": [],
+  "gradleDependencies": []
+}
