@@ -9,7 +9,7 @@
 //   echo {"message": <string>} -> {"reply": <string>}
 package com.canopyhost.modules;
 
-import com.canopyhost.CanopyHostJni;
+import com.canopyhost.ModuleReply;
 
 import org.json.JSONObject;
 
@@ -23,30 +23,14 @@ public final class PingModule {
           String msg = args.optString("message", "");
           JSONObject out = new JSONObject();
           out.put("reply", "pong: " + msg);
-          resolve(callId, out.toString());
+          ModuleReply.ok(callId, out.toString());
           break;
         }
         default:
-          reject(callId, "module_not_found", "Ping." + method);
+          ModuleReply.err(callId, "module_not_found", "Ping." + method);
       }
     } catch (Throwable t) {
-      reject(callId, "rejected", t.getClass().getSimpleName()
-          + (t.getMessage() != null ? ": " + t.getMessage() : ""));
-    }
-  }
-
-  private static void resolve(String callId, String resultJson) {
-    CanopyHostJni.resolveModule(callId, "", resultJson);
-  }
-
-  private static void reject(String callId, String code, String message) {
-    try {
-      JSONObject err = new JSONObject();
-      err.put("code", code);
-      err.put("message", message == null ? "" : message);
-      CanopyHostJni.resolveModule(callId, err.toString(), "");
-    } catch (Exception e) {
-      CanopyHostJni.resolveModule(callId, "{\"code\":\"rejected\"}", "");
+      ModuleReply.err(callId, t);
     }
   }
 

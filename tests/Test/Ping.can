@@ -1,0 +1,47 @@
+module Test.Ping exposing (main)
+
+{-| Device-free contract tests for `Ping`: the wire shape `native/android/PingModule.java`
+implements (module "Ping", method "echo", `{"message"}` in, `{"reply"}` out) and the failure an
+app sees without the native module.
+
+Run with:  canopy test tests/
+
+-}
+
+import Expect
+import Json.Encode as Encode
+import Native.Module as NM
+import Native.Testing.Host as Host
+import Ping
+import Task
+import Test exposing (Test, asyncTest, describe)
+
+
+main : Test
+main =
+    describe "Ping"
+        [ asyncTest "echo sends {message} to Ping.echo and decodes {reply}"
+            (Host.run [ ( "Ping", "echo", Host.ok (Encode.object [ ( "reply", Encode.string "pong: hi" ) ]) ) ]
+                (Ping.echo "hi")
+                |> Task.map (Expect.equal ( Ok "pong: hi", [ "Ping.echo {\"message\":\"hi\"}" ] ))
+                |> Task.mapError never
+            )
+        , asyncTest "a reply without reply is a Decode error"
+            (Host.run [ ( "Ping", "echo", Host.ok (Encode.object []) ) ] (Ping.echo "hi")
+                |> Task.map
+                    (\( result, _ ) ->
+                        case result of
+                            Err (NM.Decode _) ->
+                                Expect.pass
+
+                            other ->
+                                Expect.fail ("expected a Decode error, got " ++ Debug.toString other)
+                    )
+                |> Task.mapError never
+            )
+        , asyncTest "without the native module, echo fails with ModuleNotFound \"Ping\""
+            (Host.runWithoutHost (Ping.echo "hi")
+                |> Task.map (Expect.equal (Err (NM.ModuleNotFound "Ping")))
+                |> Task.mapError never
+            )
+        ]
